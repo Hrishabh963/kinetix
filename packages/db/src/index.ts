@@ -91,31 +91,51 @@ const SCHEMA_STATEMENTS = [
 ];
 
 let rawClient: Client | null = null;
+let cachedDb: ReturnType<typeof drizzle<typeof schema>> | null = null;
+let cachedKey: string | null = null;
 let schemaReady = false;
+let schemaPromise: Promise<void> | null = null;
 
 /**
- * Create a Turso / libSQL Drizzle client for personalised cloud sync.
+ * Create (or reuse) a Turso / libSQL Drizzle client for personalised cloud sync.
  * Supports both standard TURSO_* and Vercel integration KINETIX_DATABASE_* env vars.
  */
 export function createDbClient(url?: string, authToken?: string) {
   const dbUrl = resolveTursoUrl(url);
   if (!dbUrl) return null;
 
+  const token = resolveTursoToken(authToken);
+  const key = `${dbUrl}::${token ?? ""}`;
+  if (cachedDb && cachedKey === key) {
+    return cachedDb;
+  }
+
   rawClient = createClient({
     url: dbUrl,
-    authToken: resolveTursoToken(authToken),
+    authToken: token,
   });
+  cachedDb = drizzle(rawClient, { schema });
+  cachedKey = key;
+  schemaReady = false;
+  schemaPromise = null;
 
-  return drizzle(rawClient, { schema });
+  return cachedDb;
 }
 
 /**
- * Idempotently ensure Turso tables exist on first sync.
+ * Idempotently ensure Turso tables exist on first sync using a single batch call.
  */
 export async function ensureTursoSchema(): Promise<void> {
   if (schemaReady || !rawClient) return;
-  for (const sql of SCHEMA_STATEMENTS) {
-    await rawClient.execute(sql);
+  if (!schemaPromise) {
+    schemaPromise = rawClient
+      .batch(SCHEMA_STATEMENTS, "write")
+      .then(() => {
+        schemaReady = true;
+      })
+      .finally(() => {
+        schemaPromise = null;
+      });
   }
-  schemaReady = true;
+  await schemaPromise;
 }

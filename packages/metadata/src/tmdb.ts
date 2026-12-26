@@ -73,11 +73,19 @@ export function normalizeTmdbResult(
   };
 }
 
+function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 6000): Promise<Response> {
+  const signal =
+    typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+      ? AbortSignal.timeout(timeoutMs)
+      : undefined;
+  return fetch(url, { ...init, signal });
+}
+
 export async function searchTmdb(query: string, apiKey?: string, limit = 10): Promise<MediaItem[]> {
   if (!apiKey) return [];
   try {
     const url = `${TMDB_BASE}/search/multi?query=${encodeURIComponent(query)}&include_adult=false&language=en-US&page=1`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         Accept: "application/json",
@@ -98,7 +106,7 @@ export async function fetchTrendingTmdb(apiKey?: string, limit = 10): Promise<Me
   if (!apiKey) return [];
   try {
     const url = `${TMDB_BASE}/trending/all/week?language=en-US`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       headers: {
         Authorization: `Bearer ${apiKey}`,
         Accept: "application/json",

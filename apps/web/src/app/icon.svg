@@ -1,0 +1,30 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1b1438"/>
+      <stop offset="52%" stop-color="#101324"/>
+      <stop offset="100%" stop-color="#0a1f2c"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a78bfa"/>
+      <stop offset="50%" stop-color="#e879f9"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+    <linearGradient id="stem" x1="16" y1="14" x2="36" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c4b5fd"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="26" y1="14" x2="50" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f472b6"/>
+      <stop offset="52%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" stroke="url(#ring)" stroke-width="1.5" stroke-opacity="0.85"/>
+  <rect x="16" y="14" width="8.5" height="36" rx="4.25" fill="url(#stem)"/>
+  <path d="M27.5 31.2L41.8 15.8C43.2 14.3 45.6 14.2 47.1 15.6C48.7 17 48.8 19.4 47.4 20.9L36.8 32L27.5 31.2Z" fill="url(#wing)"/>
+  <path d="M27.5 32.8L36.8 32L47.4 43.1C48.8 44.6 48.7 47 47.1 48.4C45.6 49.8 43.2 49.7 41.8 48.2L27.5 32.8Z" fill="url(#wing)"/>
+  <path d="M29.5 27.6C29.5 26.7 30.5 26.1 31.3 26.6L39.6 31.1C40.4 31.5 40.4 32.5 39.6 32.9L31.3 37.4C30.5 37.9 29.5 37.3 29.5 36.4V27.6Z" fill="#f8fafc" fill-opacity="0.95"/>
+  <circle cx="49" cy="14" r="2.2" fill="#67e8f9"/>
+</svg>

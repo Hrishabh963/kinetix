@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Cloud, Download, FileSpreadsheet, Upload, X } from "lucide-react";
 import type { MediaItem, MediaList, ScoreScale, UserEntry, UserPreferences, WatchLog } from "@kinetix/core";
 import { exportToCsv, exportToJson, parseLetterboxdCsv } from "@kinetix/core";
+import { closeTopLayer, useAnimatedDialog } from "@/lib/top-layer";
 
 interface PortabilityModalProps {
   open: boolean;
@@ -38,12 +39,7 @@ export function PortabilityModal({
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const [importMsg, setImportMsg] = useState<string | null>(null);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    else if (!open && dialog.open) dialog.close();
-  }, [open]);
+  useAnimatedDialog(dialogRef, open);
 
   const downloadFile = (filename: string, content: string, mime: string) => {
     const blob = new Blob([content], { type: mime });
@@ -125,9 +121,9 @@ export function PortabilityModal({
           </div>
           <button
             type="button"
-            onClick={() => dialogRef.current?.close()}
+            onClick={() => dialogRef.current && void closeTopLayer(dialogRef.current)}
             aria-label="Close settings"
-            className="rounded-lg p-2 text-zinc-400 hover:bg-white/10 hover:text-white"
+            className="rounded-lg p-2 text-zinc-400 hover:bg-white/10 hover:text-white transition"
           >
             <X className="w-5 h-5" />
           </button>

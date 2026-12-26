@@ -27,32 +27,14 @@ export async function POST(req: NextRequest) {
     }
 
     const { userId, entries } = parsed.data;
-    for (const entry of entries) {
-      await db
-        .insert(userEntries)
-        .values({
-          id: entry.id,
-          userId,
-          mediaId: entry.mediaId,
-          status: entry.status,
-          score: entry.score,
-          progressEpisode: entry.progressEpisode,
-          progressSeason: entry.progressSeason,
-          rewatchCount: entry.rewatchCount,
-          audioPref: entry.audioPref,
-          isFavorite: entry.isFavorite,
-          notes: entry.notes,
-          hasSpoiler: entry.hasSpoiler,
-          tagsJson: JSON.stringify(entry.tags),
-          watchedWith: entry.watchedWith ?? null,
-          startedAt: entry.startedAt,
-          completedAt: entry.completedAt,
-          updatedAt: entry.updatedAt,
-          deletedAt: entry.deletedAt,
-        })
-        .onConflictDoUpdate({
-          target: userEntries.id,
-          set: {
+    if (entries.length > 0) {
+      const statements = entries.map((entry) =>
+        db
+          .insert(userEntries)
+          .values({
+            id: entry.id,
+            userId,
+            mediaId: entry.mediaId,
             status: entry.status,
             score: entry.score,
             progressEpisode: entry.progressEpisode,
@@ -68,8 +50,34 @@ export async function POST(req: NextRequest) {
             completedAt: entry.completedAt,
             updatedAt: entry.updatedAt,
             deletedAt: entry.deletedAt,
-          },
-        });
+          })
+          .onConflictDoUpdate({
+            target: userEntries.id,
+            set: {
+              status: entry.status,
+              score: entry.score,
+              progressEpisode: entry.progressEpisode,
+              progressSeason: entry.progressSeason,
+              rewatchCount: entry.rewatchCount,
+              audioPref: entry.audioPref,
+              isFavorite: entry.isFavorite,
+              notes: entry.notes,
+              hasSpoiler: entry.hasSpoiler,
+              tagsJson: JSON.stringify(entry.tags),
+              watchedWith: entry.watchedWith ?? null,
+              startedAt: entry.startedAt,
+              completedAt: entry.completedAt,
+              updatedAt: entry.updatedAt,
+              deletedAt: entry.deletedAt,
+            },
+          }),
+      );
+
+      // Single atomic round-trip to Turso instead of N sequential awaits
+      const [first, ...rest] = statements;
+      if (first) {
+        await db.batch([first, ...rest]);
+      }
     }
 
     return NextResponse.json({

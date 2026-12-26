@@ -24,6 +24,16 @@ import type {
   UserEntry,
 } from "@kinetix/core";
 import { formatScore, formatTotalEpisodes } from "@kinetix/core";
+import { closeTopLayer, useAnimatedDialog } from "@/lib/top-layer";
+
+function getScoreVibe(score: number | null): { label: string; colorClass: string } {
+  if (score === null) return { label: "Unrated", colorClass: "text-zinc-400" };
+  if (score >= 90) return { label: "Masterpiece ✨", colorClass: "text-amber-300" };
+  if (score >= 80) return { label: "Banger 🔥", colorClass: "text-violet-300" };
+  if (score >= 65) return { label: "Solid 👍", colorClass: "text-sky-300" };
+  if (score >= 45) return { label: "Mid 🤷", colorClass: "text-zinc-300" };
+  return { label: "Skip 💀", colorClass: "text-rose-300" };
+}
 
 interface MediaModalProps {
   media: MediaItem | null;
@@ -67,54 +77,22 @@ export function MediaModal({
   const [tagInput, setTagInput] = useState("");
   const [tags, setTags] = useState<string[]>([]);
 
+  useAnimatedDialog(dialogRef, Boolean(media));
+
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (media) {
-      setStatus(entry?.status ?? "planned");
-      setScore(entry?.score ?? null);
-      setProgressEpisode(entry?.progressEpisode ?? 0);
-      setRewatchCount(entry?.rewatchCount ?? 0);
-      setAudioPref(entry?.audioPref ?? (media.mediaType === "anime" ? "sub" : null));
-      setIsFavorite(entry?.isFavorite ?? false);
-      setNotes(entry?.notes ?? "");
-      setHasSpoiler(entry?.hasSpoiler ?? false);
-      setRevealNotes(!(entry?.hasSpoiler ?? false));
-      setWatchedWith(entry?.watchedWith ?? "");
-      setTags(entry?.tags ?? []);
-
-      if (!dialog.open) {
-        dialog.showModal();
-      }
-    } else if (dialog.open) {
-      dialog.close();
-    }
+    if (!media) return;
+    setStatus(entry?.status ?? "planned");
+    setScore(entry?.score ?? null);
+    setProgressEpisode(entry?.progressEpisode ?? 0);
+    setRewatchCount(entry?.rewatchCount ?? 0);
+    setAudioPref(entry?.audioPref ?? (media.mediaType === "anime" ? "sub" : null));
+    setIsFavorite(entry?.isFavorite ?? false);
+    setNotes(entry?.notes ?? "");
+    setHasSpoiler(entry?.hasSpoiler ?? false);
+    setRevealNotes(!(entry?.hasSpoiler ?? false));
+    setWatchedWith(entry?.watchedWith ?? "");
+    setTags(entry?.tags ?? []);
   }, [media, entry]);
-
-  // Fallback light-dismiss for browsers without native closedby="any"
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
-
-    let pressedOutside = false;
-    const isOutside = (e: PointerEvent) => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-    const onDown = (e: PointerEvent) => {
-      pressedOutside = isOutside(e);
-    };
-    const onUp = (e: PointerEvent) => {
-      if (pressedOutside && isOutside(e)) dialog.close();
-    };
-    dialog.addEventListener("pointerdown", onDown);
-    dialog.addEventListener("pointerup", onUp);
-    return () => {
-      dialog.removeEventListener("pointerdown", onDown);
-      dialog.removeEventListener("pointerup", onUp);
-    };
-  }, []);
 
   const displayTitle =
     media?.mediaType === "anime"
@@ -214,7 +192,7 @@ export function MediaModal({
 
                   <button
                     type="button"
-                    onClick={() => dialogRef.current?.close()}
+                    onClick={() => dialogRef.current && void closeTopLayer(dialogRef.current)}
                     aria-label="Close modal"
                     className="rounded-lg p-2 text-zinc-400 hover:bg-white/10 hover:text-white transition"
                   >
@@ -278,9 +256,17 @@ export function MediaModal({
                   <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
                     Your Score
                   </span>
-                  <span className="font-mono-num text-sm font-bold text-amber-300">
-                    {formatScore(score, scoreScale)}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[11px] font-semibold ${getScoreVibe(score).colorClass}`}>
+                      {getScoreVibe(score).label}
+                    </span>
+                    <span
+                      key={score ?? "none"}
+                      className="score-badge-pop font-mono-num text-sm font-bold text-amber-300"
+                    >
+                      {formatScore(score, scoreScale)}
+                    </span>
+                  </div>
                 </div>
                 <input
                   type="range"
@@ -292,13 +278,16 @@ export function MediaModal({
                     const v = Number(e.target.value);
                     setScore(v === 0 ? null : v);
                   }}
-                  className="w-full cursor-pointer"
+                  style={{
+                    background: `linear-gradient(90deg, rgba(139,92,246,0.9) ${score ?? 0}%, rgba(255,255,255,0.12) ${score ?? 0}%)`,
+                  }}
+                  className="kinetix-slider w-full cursor-pointer"
                 />
-                <div className="mt-1 flex justify-between text-[11px] text-zinc-500">
+                <div className="mt-1.5 flex justify-between text-[11px] text-zinc-500">
                   <button
                     type="button"
                     onClick={() => setScore(null)}
-                    className="hover:text-zinc-300"
+                    className="hover:text-zinc-300 transition"
                   >
                     Clear
                   </button>
@@ -583,8 +572,8 @@ export function MediaModal({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => dialogRef.current?.close()}
-                  className="rounded-xl px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-white/10"
+                  onClick={() => dialogRef.current && void closeTopLayer(dialogRef.current)}
+                  className="rounded-xl px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-white/10 transition"
                 >
                   Cancel
                 </button>

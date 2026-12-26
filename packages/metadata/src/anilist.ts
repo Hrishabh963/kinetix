@@ -138,9 +138,17 @@ export function normalizeAniListMedia(node: AniListNode): MediaItem {
   };
 }
 
+function fetchWithTimeout(url: string, init: RequestInit, timeoutMs = 6000): Promise<Response> {
+  const signal =
+    typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+      ? AbortSignal.timeout(timeoutMs)
+      : undefined;
+  return fetch(url, { ...init, signal });
+}
+
 export async function searchAniList(query: string, limit = 10): Promise<MediaItem[]> {
   try {
-    const res = await fetch(ANILIST_ENDPOINT, {
+    const res = await fetchWithTimeout(ANILIST_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
@@ -158,7 +166,7 @@ export async function searchAniList(query: string, limit = 10): Promise<MediaIte
 
 export async function fetchTrendingAniList(limit = 10): Promise<MediaItem[]> {
   try {
-    const res = await fetch(ANILIST_ENDPOINT, {
+    const res = await fetchWithTimeout(ANILIST_ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({

@@ -2,15 +2,18 @@
 
 :root {
   color-scheme: dark;
-  --font-sans: "Plus Jakarta Sans";
-  --font-mono: "JetBrains Mono";
-  --bg-obsidian: #08090d;
-  --bg-surface: #11131a;
-  --bg-elevated: #181b25;
+  --bg-obsidian: #07080d;
+  --bg-surface: #10121a;
+  --bg-elevated: #171a26;
   --border-subtle: rgba(255, 255, 255, 0.08);
   --accent-primary: #8b5cf6;
+  --accent-cyan: #22d3ee;
+  --accent-rose: #fb7185;
+  --accent-amber: #fbbf24;
+  --spring-snappy: cubic-bezier(0.22, 1.32, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   accent-color: #8b5cf6;
-  scrollbar-color: #32374a #0d0f15;
+  scrollbar-color: #3a3f58 #0b0d14;
 }
 
 @supports not (scrollbar-color: auto) {
@@ -19,10 +22,10 @@
     height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: #0d0f15;
+    background: #0b0d14;
   }
   ::-webkit-scrollbar-thumb {
-    background: #32374a;
+    background: #3a3f58;
     border-radius: 9999px;
   }
 }
@@ -30,9 +33,10 @@
 html,
 body {
   background-color: var(--bg-obsidian);
-  color: #f4f4f6;
+  color: #f4f4f8;
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 .font-mono-num {
@@ -40,31 +44,591 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Native <dialog> modal scroll containment & backdrop */
+/* ============================================================
+   Ambient Cinematic Aurora & Film Grain (GPU-only)
+   ============================================================ */
+.cinematic-grid-bg {
+  background-color: var(--bg-obsidian);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+.ambient-aurora {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.aurora-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(110px);
+  opacity: 0.24;
+  transform: translate3d(0, 0, 0);
+}
+
+.aurora-orb-1 {
+  width: 44rem;
+  height: 28rem;
+  top: -14rem;
+  left: -8rem;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.85), transparent 70%);
+}
+
+.aurora-orb-2 {
+  width: 38rem;
+  height: 28rem;
+  top: -10rem;
+  right: -10rem;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.65), transparent 70%);
+}
+
+.aurora-orb-3 {
+  width: 34rem;
+  height: 24rem;
+  bottom: -14rem;
+  left: 32%;
+  opacity: 0.16;
+  background: radial-gradient(circle, rgba(244, 63, 94, 0.7), transparent 70%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aurora-orb-1 {
+    animation: aurora-drift-1 22s ease-in-out infinite alternate;
+  }
+  .aurora-orb-2 {
+    animation: aurora-drift-2 26s ease-in-out infinite alternate;
+  }
+  .aurora-orb-3 {
+    animation: aurora-drift-3 30s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes aurora-drift-1 {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(8vw, 6vh, 0) scale(1.14);
+  }
+}
+
+@keyframes aurora-drift-2 {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.05);
+  }
+  to {
+    transform: translate3d(-9vw, 8vh, 0) scale(0.92);
+  }
+}
+
+@keyframes aurora-drift-3 {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-6vw, -7vh, 0) scale(1.18);
+  }
+}
+
+.film-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* ============================================================
+   Native <dialog> Top-Layer Entry & Exit Animations
+   (with data-closing fallback for Firefox / Safari)
+   ============================================================ */
 dialog:modal {
   overscroll-behavior: contain;
   margin: auto;
   max-height: min(90dvh, 860px);
   max-width: min(94vw, 760px);
   width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 1.25rem;
-  background: #10121a;
-  color: #f4f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 1.5rem;
+  background: linear-gradient(165deg, rgba(20, 22, 34, 0.98), rgba(11, 13, 21, 0.99));
+  color: #f4f4f8;
   padding: 0;
-  box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.85);
+  box-shadow:
+    0 32px 90px -20px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(139, 92, 246, 0.12),
+    0 0 80px -25px rgba(139, 92, 246, 0.25);
+  contain: layout style;
+}
+
+dialog {
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 0.28s;
+  transition-timing-function: var(--ease-out-expo);
+  transition-behavior: allow-discrete;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog {
+    transform: translate3d(0, 18px, 0) scale(0.95);
+  }
 }
 
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(4, 5, 10, 0.76);
-  backdrop-filter: blur(10px);
+  background-color: rgba(4, 5, 10, 0);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.28s;
+  transition-timing-function: ease-out;
+  transition-behavior: allow-discrete;
 }
 
-/* Subtle cinematic grain overlay */
-.cinematic-grid-bg {
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% -15%, rgba(139, 92, 246, 0.16), transparent),
-    radial-gradient(ellipse 60% 40% at 85% 10%, rgba(14, 165, 233, 0.1), transparent);
+:is(dialog[open]):where(:not([data-closing])) {
+  opacity: 1;
+}
+
+@starting-style {
+  :is(dialog[open]):where(:not([data-closing])) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(dialog[open]):where(:not([data-closing])) {
+    transform: translate3d(0, 0, 0) scale(1);
+    transition-timing-function: var(--spring-snappy);
+  }
+
+  @starting-style {
+    :is(dialog[open]):where(:not([data-closing])) {
+      transform: translate3d(0, 22px, 0) scale(0.93);
+    }
+  }
+}
+
+:is(dialog[open]):where(:not([data-closing]))::backdrop {
+  background-color: rgba(3, 4, 9, 0.78);
+  backdrop-filter: blur(12px);
+}
+
+@starting-style {
+  :is(dialog[open]):where(:not([data-closing]))::backdrop {
+    background-color: rgba(4, 5, 10, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog {
+    transition-duration: 0.12s;
+  }
+  dialog::backdrop {
+    transition-duration: 0.12s;
+  }
+}
+
+/* ============================================================
+   Sliding Anchor-Positioned Nav Tabs Indicator
+   ============================================================ */
+.kinetix-tablist {
+  position: relative;
+}
+
+.kinetix-tablist::before {
+  content: "";
+  position: absolute;
+  position-anchor: --active-nav-tab;
+  inset-block-start: calc(anchor(self-end) - 2px);
+  inset-inline-start: calc(anchor(self-start) + 10px);
+  inset-inline-end: calc(anchor(self-end) + 10px);
+  block-size: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #a78bfa, #22d3ee, #fb7185);
+  box-shadow: 0 0 14px rgba(139, 92, 246, 0.75);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .kinetix-tablist::before {
+    background: CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kinetix-tablist::before {
+    transition: inset 0.34s var(--spring-snappy);
+  }
+}
+
+.kinetix-tab[aria-selected="true"] {
+  anchor-name: --active-nav-tab;
+}
+
+@supports not (position-anchor: --active-nav-tab) {
+  .kinetix-tablist::before {
+    content: none;
+  }
+  .kinetix-tab[aria-selected="true"] {
+    box-shadow: inset 0 -2px 0 0 #a78bfa;
+  }
+}
+
+/* ============================================================
+   Faster SPA View Caching (content-visibility: hidden)
+   ============================================================ */
+.spa-view {
+  outline: none;
+}
+
+.spa-view.is-inactive {
+  display: none;
+}
+
+@supports (content-visibility: hidden) {
+  .spa-view.is-inactive {
+    display: block;
+    content-visibility: hidden;
+    position: absolute;
+    inset-inline: 0;
+    pointer-events: none;
+    height: 0;
+    overflow: hidden;
+  }
+}
+
+/* Below-the-fold rendering optimization */
+.defer-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 380px;
+}
+
+/* ============================================================
+   Funky Staggered Sibling Card Entrances (sibling-index())
+   ============================================================ */
+@media (prefers-reduced-motion: no-preference) {
+  .stagger-grid > .stagger-item {
+    --stagger-step: 0.045s;
+    animation: card-pop-in 0.52s var(--spring-snappy) both;
+    animation-delay: calc(min(var(--sibling-index, 1), 12) * var(--stagger-step));
+  }
+
+  @supports (animation-delay: calc(sibling-index() * 0.1s)) {
+    .stagger-grid > .stagger-item {
+      animation-delay: calc(min(sibling-index(), 12) * var(--stagger-step));
+    }
+  }
+
+  .view-enter {
+    animation: view-rise-in 0.38s var(--ease-out-expo) both;
+  }
+}
+
+@keyframes card-pop-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes view-rise-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ============================================================
+   3D Holographic Poster Card Tilt + Glare Sheen
+   ============================================================ */
+.holo-card {
+  position: relative;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+  transition:
+    transform 0.35s var(--ease-out-expo),
+    border-color 0.25s ease,
+    box-shadow 0.3s ease;
+  contain: layout style paint;
+}
+
+.holo-card:hover {
+  will-change: transform;
+  box-shadow:
+    0 20px 38px -16px rgba(0, 0, 0, 0.8),
+    0 0 28px -10px var(--card-glow, rgba(139, 92, 246, 0.45));
+}
+
+.holo-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background: radial-gradient(
+    circle at var(--gx, 50%) var(--gy, 25%),
+    rgba(255, 255, 255, 0.24),
+    rgba(167, 139, 250, 0.12) 28%,
+    transparent 62%
+  );
+  mix-blend-mode: screen;
+}
+
+.holo-card:hover .holo-glare {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-card {
+    transform: none;
+  }
+  .holo-glare {
+    display: none;
+  }
+}
+
+/* ============================================================
+   Shimmering Progress Bars & Neon Glow Buttons
+   ============================================================ */
+.progress-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.36) 50%,
+      transparent 100%
+    );
+    transform: translate3d(-100%, 0, 0);
+    animation: bar-shimmer 2.8s ease-in-out infinite;
+  }
+}
+
+@keyframes bar-shimmer {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+  }
+  60%,
+  100% {
+    transform: translate3d(140%, 0, 0);
+  }
+}
+
+/* Gradient animated border accent for Hero & Wrapped */
+.rainbow-text {
+  background: linear-gradient(100deg, #f5f3ff 0%, #c4b5fd 32%, #67e8f9 68%, #fda4af 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo-float:hover {
+    animation: logo-wobble 0.65s var(--spring-snappy);
+  }
+}
+
+@keyframes logo-wobble {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  30% {
+    transform: rotate(-10deg) scale(1.1);
+  }
+  65% {
+    transform: rotate(8deg) scale(1.06);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+/* ============================================================
+   +1 Ep Confetti Burst & Floating Pop Badge
+   ============================================================ */
+.burst-anchor {
+  position: relative;
+}
+
+.burst-particle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: var(--p-color, #a78bfa);
+  box-shadow: 0 0 8px var(--p-color, #a78bfa);
+  animation: burst-fly var(--p-dur, 620ms) var(--ease-out-expo) forwards;
+}
+
+@keyframes burst-fly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(var(--tx, 0px), var(--ty, -36px), 0) scale(0.2);
+  }
+}
+
+.float-plus-one {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  pointer-events: none;
+  font-weight: 800;
+  font-size: 0.78rem;
+  color: #67e8f9;
+  text-shadow: 0 0 12px rgba(34, 211, 238, 0.85);
+  animation: float-up-fade 780ms var(--ease-out-expo) forwards;
+  white-space: nowrap;
+}
+
+@keyframes float-up-fade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -36px) scale(0.95);
+  }
+}
+
+/* ============================================================
+   Funky Spinning Roulette & Toast Notifications
+   ============================================================ */
+@media (prefers-reduced-motion: no-preference) {
+  .spin-dice {
+    animation: dice-tumble 0.55s var(--spring-snappy) infinite;
+  }
+  .winner-pop {
+    animation: winner-reveal 0.55s var(--spring-snappy) both;
+  }
+  .toast-in {
+    animation: toast-slide-up 0.34s var(--spring-snappy) both;
+  }
+  .bar-grow {
+    transform-origin: left center;
+    animation: bar-scale-in 0.7s var(--ease-out-expo) both;
+  }
+  .score-badge-pop {
+    animation: badge-bounce 0.28s var(--spring-snappy);
+  }
+}
+
+@keyframes dice-tumble {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.18);
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+@keyframes winner-reveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.84) translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes toast-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes bar-scale-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes badge-bounce {
+  0% {
+    transform: scale(0.86);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Custom sleek range slider */
+input[type="range"].kinetix-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.1);
+  outline: none;
+}
+
+input[type="range"].kinetix-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #c4b5fd, #8b5cf6);
+  border: 2px solid #fff;
+  box-shadow: 0 0 14px rgba(139, 92, 246, 0.75);
+  cursor: grab;
+  transition: transform 0.18s var(--spring-snappy);
+}
+
+input[type="range"].kinetix-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+input[type="range"].kinetix-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #c4b5fd, #8b5cf6);
+  border: 2px solid #fff;
+  box-shadow: 0 0 14px rgba(139, 92, 246, 0.75);
+  cursor: grab;
 }

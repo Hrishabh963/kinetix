@@ -192,6 +192,24 @@ function createInitialState(): LocalStoreState {
   };
 }
 
+export const LOCAL_STORAGE_KEY = STORAGE_KEY;
+
+function mergeWithDefaults(parsed: Partial<LocalStoreState>): LocalStoreState {
+  const fallback = createInitialState();
+  return {
+    userId: typeof parsed.userId === "string" && parsed.userId ? parsed.userId : fallback.userId,
+    mediaMap: parsed.mediaMap && typeof parsed.mediaMap === "object" ? parsed.mediaMap : fallback.mediaMap,
+    entries: parsed.entries && typeof parsed.entries === "object" ? parsed.entries : fallback.entries,
+    watchLogs: Array.isArray(parsed.watchLogs) ? parsed.watchLogs : fallback.watchLogs,
+    lists: Array.isArray(parsed.lists) ? parsed.lists : fallback.lists,
+    preferences: {
+      ...fallback.preferences,
+      ...(parsed.preferences ?? {}),
+    },
+    lastSyncedAt: typeof parsed.lastSyncedAt === "string" ? parsed.lastSyncedAt : null,
+  };
+}
+
 export function loadLocalStore(): LocalStoreState {
   if (typeof window === "undefined") return createInitialState();
   try {
@@ -201,9 +219,18 @@ export function loadLocalStore(): LocalStoreState {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
       return fresh;
     }
-    return JSON.parse(raw) as LocalStoreState;
+    return mergeWithDefaults(JSON.parse(raw) as Partial<LocalStoreState>);
   } catch {
     return createInitialState();
+  }
+}
+
+export function parseLocalStoreJson(raw: string | null): LocalStoreState | null {
+  if (!raw) return null;
+  try {
+    return mergeWithDefaults(JSON.parse(raw) as Partial<LocalStoreState>);
+  } catch {
+    return null;
   }
 }
 
@@ -214,4 +241,38 @@ export function saveLocalStore(state: LocalStoreState): void {
   } catch {
     // Ignore quota errors in private browsing
   }
+}
+
+let pendingState: LocalStoreState | null = null;
+let flushTimer: number | null = null;
+
+/**
+ * Flush any pending debounced store write immediately.
+ */
+export function flushLocalStore(): void {
+  if (flushTimer !== null && typeof window !== "undefined") {
+    window.clearTimeout(flushTimer);
+    flushTimer = null;
+  }
+  if (pendingState) {
+    saveLocalStore(pendingState);
+    pendingState = null;
+  }
+}
+
+/**
+ * Coalesce rapid updates (like spamming +1 Ep) so JSON.stringify doesn't block INP.
+ */
+export function scheduleSaveLocalStore(state: LocalStoreState, delayMs = 180): void {
+  if (typeof window === "undefined") return;
+  pendingState = state;
+  if (flushTimer !== null) return;
+  flushTimer = window.setTimeout(() => {
+    flushTimer = null;
+    if (pendingState) {
+      const snapshot = pendingState;
+      pendingState = null;
+      saveLocalStore(snapshot);
+    }
+  }, delayMs);
 }

@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Plus, Search, Sparkles, X } from "lucide-react";
 import type { MediaItem, MediaType } from "@kinetix/core";
+import { closeTopLayer, useAnimatedDialog } from "@/lib/top-layer";
+
+const SEARCH_CACHE_MAX = 40;
+const clientSearchCache = new Map<string, { ts: number; items: MediaItem[] }>();
+const CLIENT_CACHE_TTL = 5 * 60 * 1000;
 
 interface CommandSearchProps {
   open: boolean;
@@ -23,43 +28,21 @@ export function CommandSearch({
   const [results, setResults] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  // Fallback light-dismiss for browsers without native closedby="any"
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
-
-    let pressedOutside = false;
-    const isOutside = (e: PointerEvent) => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-    const onDown = (e: PointerEvent) => {
-      pressedOutside = isOutside(e);
-    };
-    const onUp = (e: PointerEvent) => {
-      if (pressedOutside && isOutside(e)) dialog.close();
-    };
-    dialog.addEventListener("pointerdown", onDown);
-    dialog.addEventListener("pointerup", onUp);
-    return () => {
-      dialog.removeEventListener("pointerdown", onDown);
-      dialog.removeEventListener("pointerup", onUp);
-    };
-  }, []);
+  useAnimatedDialog(dialogRef, open);
 
   useEffect(() => {
     if (!open) return;
+    const trimmed = query.trim().toLowerCase();
+    const cacheKey = `${mediaType}:${trimmed}`;
+    const cached = clientSearchCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < CLIENT_CACHE_TTL) {
+      setResults(cached.items);
+      setLoading(false);
+      return;
+    }
+
     const controller = new AbortController();
+    const delay = trimmed.length === 0 ? 0 : 180;
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
@@ -69,14 +52,20 @@ export function CommandSearch({
         );
         if (res.ok) {
           const data = (await res.json()) as { items?: MediaItem[] };
-          setResults(data.items ?? []);
+          const items = data.items ?? [];
+          if (clientSearchCache.size >= SEARCH_CACHE_MAX) {
+            const firstKey = clientSearchCache.keys().next().value;
+            if (firstKey !== undefined) clientSearchCache.delete(firstKey);
+          }
+          clientSearchCache.set(cacheKey, { ts: Date.now(), items });
+          setResults(items);
         }
       } catch {
         // Ignore aborted requests
       } finally {
         setLoading(false);
       }
-    }, 220);
+    }, delay);
 
     return () => {
       clearTimeout(timer);
@@ -112,9 +101,9 @@ export function CommandSearch({
           {loading && <Loader2 className="w-4 h-4 animate-spin text-violet-400" />}
           <button
             type="button"
-            onClick={() => dialogRef.current?.close()}
+            onClick={() => dialogRef.current && void closeTopLayer(dialogRef.current)}
             aria-label="Close search"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+            className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -161,6 +150,8 @@ export function CommandSearch({
                     <img
                       src={item.posterUrl}
                       alt={item.title}
+                      loading="lazy"
+                      decoding="async"
                       className="w-11 h-16 rounded-lg object-cover shrink-0 ring-1 ring-white/10"
                     />
                   ) : (
