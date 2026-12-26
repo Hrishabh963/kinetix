@@ -56,23 +56,23 @@ export const MediaItemSchema = z.object({
 export type MediaItem = z.infer<typeof MediaItemSchema>;
 
 export const UserEntrySchema = z.object({
-  id: z.string(),
-  mediaId: z.string(),
+  id: z.string().min(1).max(200),
+  mediaId: z.string().min(1).max(200),
   status: TrackingStatusSchema,
   score: z.number().min(0).max(100).nullable().default(null), // Stored normalized 0..100
-  progressEpisode: z.number().int().min(0).default(0),
-  progressSeason: z.number().int().min(1).default(1),
-  rewatchCount: z.number().int().min(0).default(0),
+  progressEpisode: z.number().int().min(0).max(100000).default(0),
+  progressSeason: z.number().int().min(1).max(1000).default(1),
+  rewatchCount: z.number().int().min(0).max(10000).default(0),
   audioPref: AudioPrefSchema.nullable().default(null),
   isFavorite: z.boolean().default(false),
-  notes: z.string().default(""),
+  notes: z.string().max(10000).default(""),
   hasSpoiler: z.boolean().default(false),
-  tags: z.array(z.string()).default([]),
-  watchedWith: z.string().optional(),
-  startedAt: z.string().nullable().default(null),
-  completedAt: z.string().nullable().default(null),
-  updatedAt: z.string(),
-  deletedAt: z.string().nullable().default(null),
+  tags: z.array(z.string().max(64)).max(50).default([]),
+  watchedWith: z.string().max(200).optional(),
+  startedAt: z.string().max(64).nullable().default(null),
+  completedAt: z.string().max(64).nullable().default(null),
+  updatedAt: z.string().max(64),
+  deletedAt: z.string().max(64).nullable().default(null),
 });
 export type UserEntry = z.infer<typeof UserEntrySchema>;
 

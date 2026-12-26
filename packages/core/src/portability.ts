@@ -31,7 +31,11 @@ export function exportToCsv(mediaMap: Map<string, MediaItem>, entries: UserEntry
     "UpdatedAt",
   ].join(",");
 
-  const escapeCsv = (val: string) => `"${val.replaceAll('"', '""')}"`;
+  const escapeCsv = (val: string) => {
+    // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR)
+    const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
+    return `"${safe.replaceAll('"', '""')}"`;
+  };
 
   const rows = entries
     .filter((e) => !e.deletedAt)

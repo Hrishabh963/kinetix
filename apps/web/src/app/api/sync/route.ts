@@ -4,8 +4,8 @@ import { UserEntrySchema } from "@kinetix/core";
 import { z } from "zod";
 
 const SyncPayloadSchema = z.object({
-  userId: z.string().min(1),
-  entries: z.array(UserEntrySchema),
+  userId: z.string().min(1).max(128).regex(/^[a-zA-Z0-9._-]+$/),
+  entries: z.array(UserEntrySchema).max(500),
 });
 
 export async function POST(req: NextRequest) {
@@ -87,8 +87,9 @@ export async function POST(req: NextRequest) {
       syncedAt: new Date().toISOString(),
     });
   } catch (err) {
+    console.error("[sync] failed:", err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "Sync failed" },
+      { error: "Sync failed. Please try again later." },
       { status: 500 },
     );
   }

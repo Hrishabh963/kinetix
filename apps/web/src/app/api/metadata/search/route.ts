@@ -4,10 +4,15 @@ import { getTrendingMedia, searchUnifiedMedia } from "@kinetix/metadata";
 
 export const runtime = "nodejs";
 
+const ALLOWED_TYPES = new Set<MediaType | "all">(["all", "movie", "tv", "anime"]);
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const query = searchParams.get("q")?.trim() ?? "";
-  const typeParam = (searchParams.get("type") ?? "all") as MediaType | "all";
+  const query = (searchParams.get("q")?.trim() ?? "").slice(0, 120);
+  const rawType = searchParams.get("type") ?? "all";
+  const typeParam: MediaType | "all" = ALLOWED_TYPES.has(rawType as MediaType | "all")
+    ? (rawType as MediaType | "all")
+    : "all";
   const tmdbToken = process.env.TMDB_API_KEY;
 
   if (!query) {
