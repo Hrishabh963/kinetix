@@ -3,6 +3,15 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "env": [
+        "TMDB_API_KEY",
+        "TURSO_DATABASE_URL",
+        "TURSO_AUTH_TOKEN",
+        "KINETIX_DATABASE_TURSO_DATABASE_URL",
+        "KINETIX_DATABASE_TURSO_AUTH_TOKEN",
+        "KINETIX_DATABASE_URL",
+        "KINETIX_DATABASE_AUTH_TOKEN"
+      ],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "dev": {

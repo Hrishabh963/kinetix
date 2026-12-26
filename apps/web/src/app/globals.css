@@ -2,6 +2,8 @@
 
 :root {
   color-scheme: dark;
+  --font-sans: "Plus Jakarta Sans";
+  --font-mono: "JetBrains Mono";
   --bg-obsidian: #07080d;
   --bg-surface: #10121a;
   --bg-elevated: #171a26;
